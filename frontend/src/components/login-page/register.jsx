@@ -7,8 +7,7 @@ const emailRegex    = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const usernameRegex = /^[a-zA-Z0-9_]+$/;
 const strongPassword = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/;
 
-const GOOGLE_CLIENT_ID =
-  "76716598516-ij7s4pff7thei54ilnk940qg5bge5qhs.apps.googleusercontent.com";
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 function validate(username, email, password, role, hostedGame) {
   const errors = {};
@@ -51,14 +50,23 @@ function Register() {
   const [apiError, setApiError] = useState("");
   const [loading,  setLoading]  = useState(false);
 
+  // OTP State
+  const [step, setStep] = useState(1); // 1 = Registration Form, 2 = Verify OTP
+  const [otp, setOtp] = useState("");
+  const [isResending, setIsResending] = useState(false);
+
   const clearError = (field) =>
     setErrors((prev) => ({ ...prev, [field]: "" }));
 
-  // ── Redirect to home after auth ──────────────────────────────────────────
   const redirectByRole = (user) => {
     localStorage.setItem("role",     user.role);
     localStorage.setItem("username", user.username);
-    navigate("/", { replace: true });
+    
+    if (user.role === "admin") {
+      navigate("/admin/dashboard", { replace: true });
+    } else {
+      navigate("/home", { replace: true });
+    }
   };
 
   // ── Google Identity Services init ───────────────────────────────────────────
@@ -105,8 +113,8 @@ function Register() {
     }
   };
 
-  // ── Email/password submit ───────────────────────────────────────────────────
-  const handleSubmit = async (e) => {
+  // ── Step 1: Submit Registration Form (Sends OTP) ──────────────────────────
+  const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     setApiError("");
 
@@ -118,18 +126,72 @@ function Register() {
 
     setLoading(true);
     try {
-      const { data } = await axios.post(
+      // 1. Create the user
+      await axios.post(
         "http://localhost:5000/api/auth/register",
         { username, email, password, role: "team_manager" },
         { withCredentials: true },
       );
 
-      // After registration, go to home — user is already logged in via cookie
-      redirectByRole(data.data.user);
+      // 2. Send the OTP
+      await axios.post(
+        "http://localhost:5000/api/auth/send-otp",
+        { email },
+        { withCredentials: true },
+      );
+
+      // Move to step 2 manually
+      setStep(2);
     } catch (err) {
-      setApiError(err.response?.data?.message || "Network error. Please try again.");
+      setApiError(err.response?.data?.message || "Registration failed. Please try again.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  // ── Step 2: Verify OTP ──────────────────────────────────────────────────────
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    setApiError("");
+    
+    if (!otp || otp.length !== 6) {
+      setErrors({ otp: "Please enter a valid 6-digit OTP" });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await axios.post(
+        "http://localhost:5000/api/auth/verify-otp",
+        { email, otp },
+        { withCredentials: true },
+      );
+
+      // Use a fake user object to trigger redirection since they are technically 
+      // already logged in after the register endpoint succeeds.
+      // We assume team_manager role default.
+      redirectByRole({ username, role: "team_manager" });
+    } catch (err) {
+      setApiError(err.response?.data?.message || "Invalid OTP. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resendOtp = async () => {
+    setIsResending(true);
+    setApiError("");
+    try {
+      await axios.post(
+        "http://localhost:5000/api/auth/send-otp",
+        { email },
+        { withCredentials: true },
+      );
+      alert("A new OTP has been sent to your email.");
+    } catch (err) {
+      setApiError(err.response?.data?.message || "Failed to resend OTP.");
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -145,60 +207,97 @@ function Register() {
 
       <div style={s.card}>
         <div style={s.cardHead}>
-          <h2 style={s.title}>Create Account</h2>
-          <p style={s.sub}>Join T3Hub to start competing</p>
+          <h2 style={s.title}>{step === 1 ? "Create Account" : "Verify Email"}</h2>
+          <p style={s.sub}>{step === 1 ? "Join T3Hub to start competing" : `We sent a 6-digit OTP to ${email}`}</p>
         </div>
 
         {apiError && <div style={s.errorBanner}>{apiError}</div>}
 
-        <form style={s.form} onSubmit={handleSubmit} noValidate autoComplete="off">
-          <div style={s.field}>
-            <label style={s.label}>Username</label>
-            <input type="text" autoComplete="nope" placeholder="your_gamertag"
-              value={username}
-              onChange={(e) => { setUsername(e.target.value); clearError("username"); }}
-              style={inputClass("username")}
-            />
-            {errors.username && <p style={s.fieldErr}>⚠ {errors.username}</p>}
-          </div>
+        {step === 1 ? (
+          <>
+            <form style={s.form} onSubmit={handleRegisterSubmit} noValidate autoComplete="off">
+              <div style={s.field}>
+                <label style={s.label}>Username</label>
+                <input type="text" autoComplete="nope" placeholder="your_gamertag"
+                  value={username}
+                  onChange={(e) => { setUsername(e.target.value); clearError("username"); }}
+                  style={inputClass("username")}
+                  disabled={loading}
+                />
+                {errors.username && <p style={s.fieldErr}>⚠ {errors.username}</p>}
+              </div>
 
-          <div style={s.field}>
-            <label style={s.label}>Email Address</label>
-            <input type="email" autoComplete="nope" placeholder="your@email.com"
-              value={email}
-              onChange={(e) => { setEmail(e.target.value); clearError("email"); }}
-              style={inputClass("email")}
-            />
-            {errors.email && <p style={s.fieldErr}>⚠ {errors.email}</p>}
-          </div>
+              <div style={s.field}>
+                <label style={s.label}>Email Address</label>
+                <input type="email" autoComplete="nope" placeholder="your@email.com"
+                  value={email}
+                  onChange={(e) => { setEmail(e.target.value); clearError("email"); }}
+                  style={inputClass("email")}
+                  disabled={loading}
+                />
+                {errors.email && <p style={s.fieldErr}>⚠ {errors.email}</p>}
+              </div>
 
-          <div style={s.field}>
-            <label style={s.label}>Password</label>
-            <input type="password" autoComplete="new-password" placeholder="••••••••"
-              value={password}
-              onChange={(e) => { setPassword(e.target.value); clearError("password"); }}
-              style={inputClass("password")}
-            />
-            {errors.password && <p style={s.fieldErr}>⚠ {errors.password}</p>}
-          </div>
+              <div style={s.field}>
+                <label style={s.label}>Password</label>
+                <input type="password" autoComplete="new-password" placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => { setPassword(e.target.value); clearError("password"); }}
+                  style={inputClass("password")}
+                  disabled={loading}
+                />
+                {errors.password && <p style={s.fieldErr}>⚠ {errors.password}</p>}
+              </div>
 
-          <button type="submit" disabled={loading} style={s.submitBtn}>
-            {loading ? "Creating account…" : "Sign Up"}
-          </button>
-        </form>
+              <button type="submit" disabled={loading} style={s.submitBtn}>
+                {loading ? "Creating account…" : "Sign Up"}
+              </button>
+            </form>
 
-        <div style={s.divider}>
-          <span style={s.dividerLine} />
-          <span style={s.dividerText}>or</span>
-          <span style={s.dividerLine} />
-        </div>
+            <div style={s.divider}>
+              <span style={s.dividerLine} />
+              <span style={s.dividerText}>or</span>
+              <span style={s.dividerLine} />
+            </div>
 
-        <div ref={googleBtnRef} className="w-full flex justify-center [color-scheme:dark]" />
+            <div ref={googleBtnRef} className="w-full flex justify-center [color-scheme:dark]" />
+            
+            <p style={s.footer}>
+              Already a player?{" "}
+              <Link to="/login" style={s.footerLink}>Login →</Link>
+            </p>
+          </>
+        ) : (
+          <form style={s.form} onSubmit={handleVerifyOtp} noValidate autoComplete="off">
+            <div style={s.field}>
+              <label style={s.label}>6-Digit OTP</label>
+              <input type="text" autoComplete="nope" placeholder="123456"
+                value={otp}
+                maxLength={6}
+                onChange={(e) => { setOtp(e.target.value.replace(/\D/g, '')); clearError("otp"); }}
+                style={inputClass("otp")}
+                disabled={loading}
+              />
+              {errors.otp && <p style={s.fieldErr}>⚠ {errors.otp}</p>}
+            </div>
 
-        <p style={s.footer}>
-          Already a player?{" "}
-          <Link to="/login" style={s.footerLink}>Login →</Link>
-        </p>
+            <button type="submit" disabled={loading} style={s.submitBtn}>
+              {loading ? "Verifying..." : "Verify OTP"}
+            </button>
+            
+            <p style={{...s.footer, marginTop: '1rem'}}>
+              Didn't receive the code?{" "}
+              <button 
+                type="button" 
+                onClick={resendOtp} 
+                disabled={isResending} 
+                style={{...s.footerLink, background: 'none', border: 'none', cursor: 'pointer', padding: 0}}
+              >
+                {isResending ? "Sending..." : "Resend OTP"}
+              </button>
+            </p>
+          </form>
+        )}
       </div>
     </section>
   );

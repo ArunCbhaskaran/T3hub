@@ -3,6 +3,7 @@ import { OAuth2Client } from "google-auth-library";
 import env from "../config/env.js";
 import hashUtil from "../utils/hash.js";
 import userRepository from "../repositories/user.repository.js";
+import sendEmail from "../utils/sendEmail.js";
 
 const googleClient = new OAuth2Client(env.GOOGLE_CLIENT_ID);
 
@@ -181,7 +182,8 @@ class UserService {
         idToken: credential,
         audience: env.GOOGLE_CLIENT_ID,
       });
-    } catch {
+    } catch (err) {
+      console.error("Google verifyIdToken error:", err);
       const error = new Error("Invalid Google token");
       error.statusCode = 401;
       throw error;
@@ -261,6 +263,101 @@ class UserService {
         hostedGame: updatedUser.hostedGame,
       },
     };
+  }
+
+  // ─── OTP Services ──────────────────────────────────────────────────────────
+
+  _generateOTP() {
+    return Math.floor(100000 + Math.random() * 900000).toString(); // 6 digits
+  }
+
+  async sendOtp(email) {
+    const user = await userRepository.findByEmail(email);
+    if (!user) {
+      const error = new Error("User not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const otp = this._generateOTP();
+    const otpExpiry = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes from now
+
+    await userRepository.updateOtp(user._id, otp, otpExpiry);
+
+    const message = `Your OTP verification code is: ${otp}\nIt will expire in 5 minutes.`;
+    await sendEmail(user.email, "Email Verification OTP", message);
+
+    return { message: "OTP sent to email successfully" };
+  }
+
+  async verifyOtp(email, otp) {
+    const user = await userRepository.findByEmailWithOtp(email);
+    if (!user) {
+      const error = new Error("User not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    if (!user.otp || user.otp !== otp) {
+      const error = new Error("Invalid OTP");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (new Date() > user.otpExpiry) {
+      const error = new Error("OTP has expired");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    await userRepository.markEmailVerified(user._id);
+
+    return { message: "Email verified successfully" };
+  }
+
+  async forgotPassword(email) {
+    const user = await userRepository.findByEmail(email);
+    if (!user) {
+      const error = new Error("User not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const otp = this._generateOTP();
+    const otpExpiry = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+
+    await userRepository.updateOtp(user._id, otp, otpExpiry);
+
+    const message = `You requested a password reset.\nYour OTP code is: ${otp}\nIt will expire in 5 minutes.`;
+    await sendEmail(user.email, "Password Reset OTP", message);
+
+    return { message: "Password reset OTP sent to email successfully" };
+  }
+
+  async resetPassword(email, otp, newPassword) {
+    const user = await userRepository.findByEmailWithOtp(email);
+    if (!user) {
+      const error = new Error("User not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    if (!user.otp || user.otp !== otp) {
+      const error = new Error("Invalid OTP");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (new Date() > user.otpExpiry) {
+      const error = new Error("OTP has expired");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const hashedPassword = await hashUtil.hash(newPassword, 12);
+    await userRepository.updatePasswordAndClearOtp(user._id, hashedPassword);
+
+    return { message: "Password reset successfully. You can now login." };
   }
 }
 

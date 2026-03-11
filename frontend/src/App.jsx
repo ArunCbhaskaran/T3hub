@@ -10,6 +10,7 @@ import TeamRegistrationPage from "./pages/TeamRegistrationPage"
 import ProfilePage from "./pages/ProfilePage"
 import ProtectedRoute from "./components/ProtectedRoute"
 import GuestRoute from "./components/GuestRoute"
+import ForgotPasswordPage from "./pages/auth/ForgotPassword"
 
 // Admin Components
 import AdminLayout from "./layouts/AdminLayout";
@@ -76,6 +77,11 @@ function App() {
         <Route path="/register" element={
           <GuestRoute>
             <RegisterPage />
+          </GuestRoute>
+        } />
+        <Route path="/forgot-password" element={
+          <GuestRoute>
+            <ForgotPasswordPage />
           </GuestRoute>
         } />
 

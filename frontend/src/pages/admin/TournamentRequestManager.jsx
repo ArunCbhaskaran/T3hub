@@ -17,7 +17,7 @@ const TournamentRequestManager = () => {
   const fetchRequests = async () => {
     try {
       setLoading(true);
-      const { data } = await axios.get("http://localhost:5000/api/admin/tournament-requests?status=pending", {
+      const { data } = await axios.get("http://localhost:5000/api/admin/tournament-requests", {
         withCredentials: true
       });
       setRequests(data?.data?.requests || []);
@@ -125,20 +125,33 @@ const TournamentRequestManager = () => {
 
               {/* Actions */}
               <div className="flex items-center gap-2 shrink-0">
-                <button 
-                  onClick={() => handleActionClick(req, 'approve')}
-                  className="flex items-center justify-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl transition-colors text-sm"
-                >
-                  <CheckCircle size={16} />
-                  Approve
-                </button>
-                <button 
-                  onClick={() => handleActionClick(req, 'reject')}
-                  className="flex items-center justify-center gap-2 px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 font-bold rounded-xl transition-colors text-sm border border-red-500/20"
-                >
-                  <XCircle size={16} />
-                  Reject
-                </button>
+                {req.status === 'pending' ? (
+                  <>
+                    <button 
+                      onClick={() => handleActionClick(req, 'approve')}
+                      className="flex items-center justify-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl transition-colors text-sm"
+                    >
+                      <CheckCircle size={16} />
+                      Approve
+                    </button>
+                    <button 
+                      onClick={() => handleActionClick(req, 'reject')}
+                      className="flex items-center justify-center gap-2 px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 font-bold rounded-xl transition-colors text-sm border border-red-500/20"
+                    >
+                      <XCircle size={16} />
+                      Reject
+                    </button>
+                  </>
+                ) : (
+                  <span className={`px-4 py-2 rounded-xl text-sm font-bold border flex items-center gap-2 ${
+                    req.status === 'approved' 
+                      ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' 
+                      : 'bg-red-500/10 text-red-500 border-red-500/20'
+                  }`}>
+                    {req.status === 'approved' ? <CheckCircle size={16}/> : <XCircle size={16}/>}
+                    {req.status === 'approved' ? 'Approved' : 'Rejected'}
+                  </span>
+                )}
               </div>
 
             </div>

@@ -5,8 +5,7 @@ import axios from "axios";
 // ── Validation rules ─────────────────────────────────────────────────────────
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const GOOGLE_CLIENT_ID =
-  "76716598516-ij7s4pff7thei54ilnk940qg5bge5qhs.apps.googleusercontent.com";
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 function validate(email, password) {
   const errors = {};
@@ -38,15 +37,12 @@ function Login() {
 
   const location = useLocation();
 
-  // ── Redirect by role ──────────────────────────
   const redirectByRole = (user) => {
     localStorage.setItem("role", user.role);
     localStorage.setItem("username", user.username);
 
     if (user.role === "admin") {
       navigate("/admin/dashboard", { replace: true });
-    } else if (user.role === "event_manager") {
-      navigate("/manager/dashboard", { replace: true });
     } else {
       navigate("/home", { replace: true });
     }
@@ -171,6 +167,12 @@ function Login() {
           <button type="submit" disabled={loading} style={s.submitBtn}>
             {loading ? "Logging in…" : "Login"}
           </button>
+
+          <div style={{ textAlign: "right", marginTop: "0.5rem" }}>
+            <Link to="/forgot-password" style={{ ...s.footerLink, fontSize: "0.8rem", fontWeight: "normal" }}>
+              Forgot Password?
+            </Link>
+          </div>
         </form>
 
         {/* Divider */}

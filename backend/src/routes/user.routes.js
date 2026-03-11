@@ -9,6 +9,10 @@ router.post("/register", userController.register);
 router.post("/login", userController.login);
 router.post("/google", userController.googleAuth); // ← Google OAuth
 router.post("/refresh", userController.refreshToken);
+router.post("/send-otp", userController.sendOtp);
+router.post("/verify-otp", userController.verifyOtp);
+router.post("/forgot-password", userController.forgotPassword);
+router.post("/reset-password", userController.resetPassword);
 
 // ─── Protected Routes ─────────────────────────────────────────────────────────
 router.get("/me", authMiddleware.protect, userController.getProfile);

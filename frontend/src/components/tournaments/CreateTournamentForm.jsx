@@ -14,7 +14,6 @@ export default function CreateTournamentForm() {
     maxTeams: 32,
     entryFee: 0,
     mode: "Squad",
-    map: "Erangel",
     rules: "",
     discordLink: "",
   });
@@ -27,10 +26,17 @@ export default function CreateTournamentForm() {
 
   const handleChange = (e) => {
     const { name, value, type } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === "number" ? Number(value) : value,
-    }));
+    setFormData((prev) => {
+      const updated = {
+        ...prev,
+        [name]: type === "number" ? Number(value) : value,
+      };
+      if (name === "game") {
+        if (value === "Valorant") updated.mode = "5v5";
+        else updated.mode = "Squad"; // Default for BGMI/FreeFire
+      }
+      return updated;
+    });
   };
 
   // Convert selected logo to base64
@@ -254,23 +260,25 @@ export default function CreateTournamentForm() {
             style={s.input}
           />
         </div>
-        <div style={s.fieldGroup}>
-          <label style={s.label}>Mode</label>
-          <select name="mode" value={formData.mode} onChange={handleChange} style={s.input}>
-            <option value="Squad" style={s.option}>Squad</option>
-            <option value="Duo" style={s.option}>Duo</option>
-            <option value="Solo" style={s.option}>Solo</option>
-          </select>
-        </div>
-        <div style={s.fieldGroup}>
-          <label style={s.label}>Map <span style={{ color: '#94a3b8', fontSize: '0.8em', fontWeight: 'normal' }}>(Optional)</span></label>
-          <select name="map" value={formData.map} onChange={handleChange} style={s.input}>
-            <option value="Erangel" style={s.option}>Erangel</option>
-            <option value="Miramar" style={s.option}>Miramar</option>
-            <option value="Sanhok" style={s.option}>Sanhok</option>
-            <option value="Vikendi" style={s.option}>Vikendi</option>
-          </select>
-        </div>
+        {formData.game !== 'Valorant' && (
+          <div style={s.fieldGroup}>
+            <label style={s.label}>Mode</label>
+            <select name="mode" value={formData.mode} onChange={handleChange} style={s.input}>
+              <option value="Squad" style={s.option}>Squad</option>
+              <option value="Duo" style={s.option}>Duo</option>
+              <option value="Solo" style={s.option}>Solo</option>
+            </select>
+          </div>
+        )}
+        {formData.game === 'Valorant' && (
+          <div style={s.fieldGroup}>
+            <label style={s.label}>Format</label>
+            <select name="mode" value={formData.mode} onChange={handleChange} style={s.input}>
+              <option value="5v5" style={s.option}>5v5</option>
+              <option value="1v1" style={s.option}>1v1</option>
+            </select>
+          </div>
+        )}
       </div>
 
       <div style={s.fieldGroup}>

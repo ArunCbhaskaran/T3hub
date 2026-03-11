@@ -2,6 +2,7 @@ import userService from "../services/user.service.js";
 import responseUtil from "../utils/response.js";
 import env from "../config/env.js";
 import Tournament from "../models/tournament.model.js";
+import TournamentRequest from "../models/tournamentRequest.model.js";
 import Team from "../models/team.model.js";
 
 const isProduction = env.NODE_ENV === "production";
@@ -244,12 +245,19 @@ class UserController {
         const currentlyHosting = tournaments.filter(
           (t) => t.status === "upcoming" || t.status === "ongoing",
         );
+        const pendingRequests = await TournamentRequest.find({
+          organizer: userId,
+          status: "pending",
+        }).sort({ createdAt: -1 });
+
         const hosted = tournaments.filter(
           (t) => t.status === "completed" || t.status === "cancelled",
         );
+
         dashboardData = {
           currentlyHosting,
           hosted,
+          pendingRequests,
         };
       } else {
         // Fallback for team manager / player
@@ -282,6 +290,72 @@ class UserController {
         "Dashboard data retrieved successfully",
         dashboardData,
       );
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // ─── OTP & Password Reset ────────────────────────────────────────────────────
+
+  sendOtp = async (req, res, next) => {
+    try {
+      const { email } = req.body;
+      if (!email) {
+        const error = new Error("Email is required");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const result = await userService.sendOtp(email);
+      return responseUtil.success(res, 200, result.message);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  verifyOtp = async (req, res, next) => {
+    try {
+      const { email, otp } = req.body;
+      if (!email || !otp) {
+        const error = new Error("Email and OTP are required");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const result = await userService.verifyOtp(email, String(otp));
+      return responseUtil.success(res, 200, result.message);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  forgotPassword = async (req, res, next) => {
+    try {
+      const { email } = req.body;
+      if (!email) {
+        const error = new Error("Email is required");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const result = await userService.forgotPassword(email);
+      return responseUtil.success(res, 200, result.message);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  resetPassword = async (req, res, next) => {
+    try {
+      const { email, otp, newPassword } = req.body;
+      if (!email || !otp || !newPassword) {
+        const error = new Error("Email, OTP, and new password are required");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const result = await userService.resetPassword(email, String(otp), newPassword);
+      return responseUtil.success(res, 200, result.message);
     } catch (error) {
       next(error);
     }

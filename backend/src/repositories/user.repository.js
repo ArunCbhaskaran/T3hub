@@ -11,6 +11,10 @@ class UserRepository {
     return User.findOne({ email }).select("+password");
   }
 
+  findByEmailWithOtp(email) {
+    return User.findOne({ email }).select("+otp +otpExpiry");
+  }
+
   findById(id) {
     return User.findById(id);
   }
@@ -34,7 +38,7 @@ class UserRepository {
     return User.findByIdAndUpdate(
       userId,
       { refreshToken: hashedToken },
-      { new: true },
+      { returnDocument: 'after' },
     );
   }
 
@@ -42,7 +46,31 @@ class UserRepository {
     return User.findByIdAndUpdate(
       userId,
       { refreshToken: null },
-      { new: true },
+      { returnDocument: 'after' },
+    );
+  }
+
+  updateOtp(userId, otp, otpExpiry) {
+    return User.findByIdAndUpdate(
+      userId,
+      { otp, otpExpiry },
+      { returnDocument: 'after' }
+    );
+  }
+
+  markEmailVerified(userId) {
+    return User.findByIdAndUpdate(
+      userId,
+      { isEmailVerified: true, otp: null, otpExpiry: null },
+      { returnDocument: 'after' }
+    );
+  }
+
+  updatePasswordAndClearOtp(userId, hashedPassword) {
+    return User.findByIdAndUpdate(
+      userId,
+      { password: hashedPassword, otp: null, otpExpiry: null },
+      { returnDocument: 'after' }
     );
   }
 
@@ -50,7 +78,7 @@ class UserRepository {
     return User.findByIdAndUpdate(
       userId,
       { role: newRole, ...profileData },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     );
   }
 

@@ -22,7 +22,6 @@ export default function EditTournamentPage() {
     maxTeams: 32,
     entryFee: 0,
     mode: "Squad",
-    map: "Erangel",
     rules: "",
     discordLink: "",
   });
@@ -80,10 +79,17 @@ export default function EditTournamentPage() {
 
   const handleChange = (e) => {
     const { name, value, type } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === "number" ? Number(value) : value,
-    }));
+    setFormData((prev) => {
+      const updated = {
+        ...prev,
+        [name]: type === "number" ? Number(value) : value,
+      };
+      if (name === "game") {
+        if (value === "Valorant") updated.mode = "5v5";
+        else updated.mode = "Squad"; 
+      }
+      return updated;
+    });
   };
 
   const handleLogoChange = (e) => {
@@ -263,23 +269,25 @@ export default function EditTournamentPage() {
                 <label style={f.label}>Max Teams *</label>
                 <input type="number" name="maxTeams" required min="2" value={formData.maxTeams} onChange={handleChange} style={f.input} />
               </div>
-              <div style={f.fieldGroup}>
-                <label style={f.label}>Mode</label>
-                <select name="mode" value={formData.mode} onChange={handleChange} style={f.input}>
-                  <option value="Squad" style={{ background: "#000000", color: "#f8fafc" }}>Squad</option>
-                  <option value="Duo" style={{ background: "#000000", color: "#f8fafc" }}>Duo</option>
-                  <option value="Solo" style={{ background: "#000000", color: "#f8fafc" }}>Solo</option>
-                </select>
-              </div>
-              <div style={f.fieldGroup}>
-                <label style={f.label}>Map <span style={{ color: '#94a3b8', fontSize: '0.8em', fontWeight: 'normal' }}>(Optional)</span></label>
-                <select name="map" value={formData.map} onChange={handleChange} style={f.input}>
-                  <option value="Erangel" style={{ background: "#000000", color: "#f8fafc" }}>Erangel</option>
-                  <option value="Miramar" style={{ background: "#000000", color: "#f8fafc" }}>Miramar</option>
-                  <option value="Sanhok" style={{ background: "#000000", color: "#f8fafc" }}>Sanhok</option>
-                  <option value="Vikendi" style={{ background: "#000000", color: "#f8fafc" }}>Vikendi</option>
-                </select>
-              </div>
+              {formData.game !== 'Valorant' && (
+                <div style={f.fieldGroup}>
+                  <label style={f.label}>Mode</label>
+                  <select name="mode" value={formData.mode} onChange={handleChange} style={f.input}>
+                    <option value="Squad" style={{ background: "#000000", color: "#f8fafc" }}>Squad</option>
+                    <option value="Duo" style={{ background: "#000000", color: "#f8fafc" }}>Duo</option>
+                    <option value="Solo" style={{ background: "#000000", color: "#f8fafc" }}>Solo</option>
+                  </select>
+                </div>
+              )}
+              {formData.game === 'Valorant' && (
+                <div style={f.fieldGroup}>
+                  <label style={f.label}>Format</label>
+                  <select name="mode" value={formData.mode} onChange={handleChange} style={f.input}>
+                    <option value="5v5" style={{ background: "#000000", color: "#f8fafc" }}>5v5</option>
+                    <option value="1v1" style={{ background: "#000000", color: "#f8fafc" }}>1v1</option>
+                  </select>
+                </div>
+              )}
             </div>
 
             <div style={f.fieldGroup}>

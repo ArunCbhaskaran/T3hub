@@ -113,6 +113,10 @@ const userSchema = new mongoose.Schema(
     passwordResetToken: { type: String, select: false },
     passwordResetExpires: { type: Date, select: false },
     passwordChangedAt: { type: Date },
+    
+    // ─── OTP for Email Verification and Password Reset ────────────────────────
+    otp: { type: String, select: false },
+    otpExpiry: { type: Date, select: false },
 
     // ─── Soft Delete ──────────────────────────────────────────────────────────
     deletedAt: { type: Date, default: null },

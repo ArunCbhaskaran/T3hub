@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../api";
 import Header from "../components/home/header";
 import UpgradeFormModal from "../components/common/UpgradeFormModal";
-import { User, ShieldUser, Phone, Mail, Calendar, MapPin, Users, Trophy, PlayCircle } from "lucide-react";
+import { User, ShieldUser, Phone, Mail, Calendar, MapPin, Users, Trophy, PlayCircle, AlertCircle } from "lucide-react";
 
 export default function ProfilePage() {
   const navigate = useNavigate();
@@ -201,6 +201,27 @@ export default function ProfilePage() {
                           ))}
                         </div>
                       ) : <p style={{ color: "var(--text-muted)", fontStyle: "italic", fontSize: "0.9rem" }}>No active tournaments right now.</p>}
+                    </div>
+
+                    {/* Pending Approvals */}
+                    <div>
+                      <h3 style={{ fontSize: "1.2rem", fontWeight: 900, color: "var(--text)", marginBottom: "1rem", paddingBottom: "0.5rem", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 12 }}>
+                        <AlertCircle style={{ color: "var(--amber-500)" }} /> Pending Approvals
+                      </h3>
+                      {dashboardData.pendingRequests?.length > 0 ? (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                          {dashboardData.pendingRequests.map(req => (
+                            <div key={req._id} style={{ padding: "1rem", borderRadius: 12, cursor: "default", display: "flex", flexDirection: "column", gap: 12, background: "var(--surface-2)", border: "1px dashed var(--amber-500)", opacity: 0.8 }}>
+                              <div>
+                                <h4 style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--text)", margin: 0 }}>{req.data?.name || "Unnamed Tournament"}</h4>
+                                <div style={{ fontSize: "0.85rem", color: "var(--amber-400)", marginTop: 4, display: "flex", alignItems: "center", gap: 8 }}>
+                                  <AlertCircle size={14} /> <span>Waiting for admin approval to {req.action}</span>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : <p style={{ color: "var(--text-muted)", fontStyle: "italic", fontSize: "0.9rem" }}>No requests waiting for approval.</p>}
                     </div>
 
                     {/* Hosted History */}
