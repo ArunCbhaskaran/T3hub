@@ -362,6 +362,55 @@ class AdminController {
     }
   };
 
+  // ─── Role Upgrade Requests Management ───────────────────────────────────────
+
+  getRoleUpgradeRequests = async (req, res, next) => {
+    try {
+      const { status = "pending", page = 1, limit = 10 } = req.query;
+      const query = { 
+        "roleUpgradeRequest.status": status,
+        deletedAt: null 
+      };
+
+      const skip = (page - 1) * limit;
+      const users = await User.find(query)
+        .select("-password -refreshToken")
+        .sort({ "roleUpgradeRequest.requestedAt": -1 })
+        .skip(skip)
+        .limit(Number(limit));
+
+      const total = await User.countDocuments(query);
+
+      return responseUtil.success(res, 200, "Role upgrade requests retrieved", {
+        requests: users,
+        pagination: {
+          total,
+          page: Number(page),
+          limit: Number(limit),
+          pages: Math.ceil(total / limit),
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  handleRoleUpgrade = async (req, res, next) => {
+    try {
+      const { id } = req.params;
+      const { action, rejectionReason } = req.body;
+
+      const { default: userService } = await import("../services/user.service.js");
+      const result = await userService.handleRoleUpgrade(id, { action, rejectionReason });
+
+      return responseUtil.success(res, 200, `Role upgrade ${action}ed successfully`, {
+        user: result.user
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   // ─── Dashboard Stats ────────────────────────────────────────────────────────
 
   getDashboardStats = async (req, res, next) => {

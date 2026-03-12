@@ -177,11 +177,11 @@ class UserController {
       }
 
       const result = await userService.upgradeRole(userId, updateData);
-
+      
       return responseUtil.success(
         res,
         200,
-        "Successfully upgraded to Event Manager",
+        "Role upgrade request submitted to Admin for review",
         {
           user: result.user,
         },
@@ -218,6 +218,7 @@ class UserController {
           esportsName: user.esportsName,
           phone: user.phone,
           hostedGame: user.hostedGame,
+          roleUpgradeRequest: user.roleUpgradeRequest,
         },
       });
     } catch (error) {
@@ -235,8 +236,13 @@ class UserController {
         await import("../repositories/user.repository.js");
       const user = await userRepository.findById(userId);
       const role = user ? user.role : "player";
+      const roleStatus = user?.roleUpgradeRequest?.status || "none";
 
-      let dashboardData = {};
+      let dashboardData = {
+        userRole: role,
+        upgradeStatus: roleStatus,
+        roleUpgradeRequest: user?.roleUpgradeRequest
+      };
 
       if (role === "event_manager") {
         const tournaments = await Tournament.find({ organizer: userId }).sort({
@@ -255,6 +261,7 @@ class UserController {
         );
 
         dashboardData = {
+          ...dashboardData,
           currentlyHosting,
           hosted,
           pendingRequests,
@@ -279,6 +286,7 @@ class UserController {
         );
 
         dashboardData = {
+          ...dashboardData,
           registered,
           played,
         };

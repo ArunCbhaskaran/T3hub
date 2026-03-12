@@ -14,13 +14,18 @@ router.get("/", tournamentController.getAll);
 router.get("/:id", tournamentController.getById);
 
 // POST /api/tournaments — authenticated (event manager)
-// Roles restrictTo can be used here if needed, eg restrictTo("organizer", "admin")
-router.post("/", authMiddleware.protect, tournamentController.createTournament);
+router.post(
+  "/",
+  authMiddleware.protect,
+  authMiddleware.restrictTo("event_manager", "admin"),
+  tournamentController.createTournament,
+);
 
 // PUT /api/tournaments/:id — authenticated (event manager/organizer)
 router.put(
   "/:id",
   authMiddleware.protect,
+  authMiddleware.restrictTo("event_manager", "admin"),
   tournamentController.updateTournament,
 );
 

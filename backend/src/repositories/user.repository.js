@@ -34,6 +34,10 @@ class UserRepository {
     return User.create(data);
   }
 
+  update(id, data) {
+    return User.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+  }
+
   saveRefreshToken(userId, hashedToken) {
     return User.findByIdAndUpdate(
       userId,

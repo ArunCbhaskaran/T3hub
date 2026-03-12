@@ -118,6 +118,17 @@ const userSchema = new mongoose.Schema(
     otp: { type: String, select: false },
     otpExpiry: { type: Date, select: false },
 
+    // ─── Role Upgrade Request ──────────────────────────────────────────────────
+    roleUpgradeRequest: {
+      status: {
+        type: String,
+        enum: ["none", "pending", "approved", "rejected"],
+        default: "none",
+      },
+      requestedAt: { type: Date },
+      rejectionReason: { type: String, default: "" },
+    },
+
     // ─── Soft Delete ──────────────────────────────────────────────────────────
     deletedAt: { type: Date, default: null },
   },

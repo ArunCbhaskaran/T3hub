@@ -23,6 +23,10 @@ router.delete("/posts/:id", adminController.deletePost);
 router.get("/tournaments", adminController.getAllTournaments);
 router.delete("/tournaments/:id", adminController.deleteTournament);
 
+// Role upgrade requests management
+router.get("/role-upgrade-requests", adminController.getRoleUpgradeRequests);
+router.post("/role-upgrade-requests/:id/handle", adminController.handleRoleUpgrade);
+
 // Tournament requests management
 router.get("/tournament-requests", adminController.getTournamentRequests);
 router.put("/tournament-requests/:id/approve", adminController.approveTournamentRequest);

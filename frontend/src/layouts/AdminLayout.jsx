@@ -12,7 +12,8 @@ import {
   X,
   User as UserIcon,
   Trophy,
-  ChevronRight
+  ChevronRight,
+  ShieldCheck as ShieldUser
 } from "lucide-react";
 
 const AdminLayout = () => {
@@ -27,6 +28,7 @@ const AdminLayout = () => {
     { name: "Users", path: "/admin/users", icon: Users },
     { name: "Tournaments", path: "/admin/tournaments", icon: Trophy },
     { name: "Requests", path: "/admin/requests", icon: AlertTriangle },
+    { name: "Role Upgrades", path: "/admin/role-upgrades", icon: ShieldUser },
     { name: "Reports", path: "/admin/reports", icon: AlertTriangle },
     { name: "Settings", path: "/admin/settings", icon: Settings },
   ];

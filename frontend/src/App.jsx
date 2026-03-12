@@ -20,6 +20,7 @@ import UserDetail from "./pages/admin/UserDetail";
 import PostManager from "./pages/admin/PostManager";
 import TournamentManager from "./pages/admin/TournamentManager";
 import TournamentRequestManager from "./pages/admin/TournamentRequestManager";
+import RoleUpgradeManager from "./pages/admin/RoleUpgradeManager";
 
 
 // ── Placeholder dashboards (replaced in later modules) ────────────────────────
@@ -107,6 +108,7 @@ function App() {
           <Route path="posts" element={<PostManager />} />
           <Route path="tournaments" element={<TournamentManager />} />
           <Route path="requests" element={<TournamentRequestManager />} />
+          <Route path="role-upgrades" element={<RoleUpgradeManager />} />
           <Route path="reports" element={<Dashboard role="Reports" />} />
           <Route path="settings" element={<Dashboard role="Settings" />} />
         </Route>

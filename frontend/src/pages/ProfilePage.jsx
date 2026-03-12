@@ -56,10 +56,14 @@ export default function ProfilePage() {
       const res = await api.put("/auth/upgrade", formData);
 
       const updatedUser = res.data.data.user;
-      localStorage.setItem("role", updatedUser.role);
-      setRole(updatedUser.role);
-      setUserData(updatedUser);
+      // Role hasn't changed yet, just the request status
+      setUserData(prev => ({ 
+        ...prev, 
+        roleUpgradeRequest: updatedUser.roleUpgradeRequest 
+      }));
       setIsUpgradeModalOpen(false);
+      // Optional: alert or toast for success
+      alert("Role upgrade request sent to Admin successfully.");
     } catch (err) {
       setUpgradeError(err.response?.data?.message || "Failed to upgrade role");
       throw err; // Rethrow so the modal can display the error
@@ -147,15 +151,50 @@ export default function ProfilePage() {
                 </>
               ) : !isLoading && (
                 <div style={{ width: "100%", background: "var(--surface-2)", borderRadius: 12, padding: "1.25rem", border: "1px solid var(--border)" }}>
-                  <h3 style={{ color: "var(--text)", fontWeight: 700, marginBottom: "0.25rem" }}>Want to host events?</h3>
-                  <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", marginBottom: "1rem" }}>Upgrade your account to become an Event Manager today!</p>
+                  <h3 style={{ color: "var(--text)", fontWeight: 700, marginBottom: "0.25rem" }}>
+                    {userData?.roleUpgradeRequest?.status === "pending" 
+                      ? "Request Pending" 
+                      : userData?.roleUpgradeRequest?.status === "rejected"
+                      ? "Request Rejected"
+                      : "Want to host events?"}
+                  </h3>
+                  
+                  {userData?.roleUpgradeRequest?.status === "pending" ? (
+                    <div style={{ padding: "0.75rem", borderRadius: 10, background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.2)", color: "#f59e0b", fontSize: "0.85rem", marginBottom: "1rem", textAlign: "left", display: "flex", alignItems: "center", gap: 10 }}>
+                      <AlertCircle size={20} />
+                      <span>Admin Review (within 24h)</span>
+                    </div>
+                  ) : userData?.roleUpgradeRequest?.status === "rejected" ? (
+                    <div style={{ padding: "0.75rem", borderRadius: 10, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", color: "#ef4444", fontSize: "0.85rem", marginBottom: "1rem", textAlign: "left" }}>
+                      <p style={{ fontWeight: 700, marginBottom: 4 }}>Request Rejected by Admin</p>
+                      <p style={{ fontSize: "0.75rem", opacity: 0.8 }}>Reason: {userData.roleUpgradeRequest.rejectionReason || "No reason provided"}</p>
+                    </div>
+                  ) : (
+                    <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", marginBottom: "1rem" }}>Upgrade your account to become an Event Manager today!</p>
+                  )}
+
                   {upgradeError && <p style={{ color: "#f87171", fontSize: "0.78rem", marginBottom: "0.75rem" }}>{upgradeError}</p>}
+                  
                   <button
                     onClick={() => setIsUpgradeModalOpen(true)}
-                    disabled={isUpgrading}
-                    style={{ width: "100%", padding: "0.75rem", borderRadius: 10, background: "transparent", color: "var(--accent)", border: "2px solid var(--accent)", fontWeight: 700, cursor: "pointer", transition: "all 0.2s" }}
+                    disabled={isUpgrading || userData?.roleUpgradeRequest?.status === "pending"}
+                    style={{ 
+                      width: "100%", 
+                      padding: "0.75rem", 
+                      borderRadius: 10, 
+                      background: userData?.roleUpgradeRequest?.status === "pending" ? "var(--border)" : "transparent",
+                      color: userData?.roleUpgradeRequest?.status === "pending" ? "var(--text-muted)" : "var(--accent)", 
+                      border: userData?.roleUpgradeRequest?.status === "pending" ? "1px solid var(--border)" : "2px solid var(--accent)", 
+                      fontWeight: 700, 
+                      cursor: userData?.roleUpgradeRequest?.status === "pending" ? "not-allowed" : "pointer", 
+                      transition: "all 0.2s" 
+                    }}
                   >
-                    Become Event Manager
+                    {userData?.roleUpgradeRequest?.status === "pending" 
+                      ? "Pending Admin Review" 
+                      : userData?.roleUpgradeRequest?.status === "rejected"
+                      ? "Try Again"
+                      : "Become Event Manager"}
                   </button>
                 </div>
               )}

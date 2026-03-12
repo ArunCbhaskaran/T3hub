@@ -227,7 +227,7 @@ class UserService {
 
   // ─── Upgrade Role ──────────────────────────────────────────────────────────
 
-  async upgradeRole(userId, updateData) {
+  async requestRoleUpgrade(userId, updateData) {
     const user = await userRepository.findById(userId);
     if (!user) {
       const error = new Error("User not found");
@@ -241,28 +241,87 @@ class UserService {
       throw error;
     }
 
-    // Role cannot be changed back from event manager, this is a one-way upgrade.
-    const updatedUser = await userRepository.updateRole(
-      userId,
-      "event_manager",
-      updateData,
-    );
+    if (user.roleUpgradeRequest?.status === "pending") {
+      const error = new Error("A request is already pending review");
+      error.statusCode = 400;
+      throw error;
+    }
 
-    // We optionally could rotate tokens here, but we'll just return the updated user
-    // and rely on the frontend updating its localStorage for now.
+    // Update user info and set request status to pending
+    const updatePayload = {
+      ...updateData,
+      roleUpgradeRequest: {
+        status: "pending",
+        requestedAt: new Date(),
+      },
+    };
+
+    const updatedUser = await userRepository.update(userId, updatePayload);
 
     return {
       user: {
         id: updatedUser._id,
         username: updatedUser.username,
-        email: updatedUser.email,
         role: updatedUser.role,
-        fullName: updatedUser.fullName,
-        esportsName: updatedUser.esportsName,
-        phone: updatedUser.phone,
-        hostedGame: updatedUser.hostedGame,
+        roleUpgradeRequest: updatedUser.roleUpgradeRequest,
       },
     };
+  }
+
+  async handleRoleUpgrade(userId, { action, rejectionReason }) {
+    const user = await userRepository.findById(userId);
+    if (!user) {
+      const error = new Error("User not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    if (user.roleUpgradeRequest?.status !== "pending") {
+      const error = new Error("No pending request found for this user");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (action === "approve") {
+      user.role = "event_manager";
+      user.roleUpgradeRequest.status = "approved";
+      user.roleUpgradeRequest.updatedAt = new Date();
+    } else if (action === "reject") {
+      user.roleUpgradeRequest.status = "rejected";
+      user.roleUpgradeRequest.rejectionReason = rejectionReason || "No reason provided";
+      user.roleUpgradeRequest.updatedAt = new Date();
+    } else {
+      const error = new Error("Invalid action. Must be 'approve' or 'reject'");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    // Mark as modified to ensure Mongoose detects changes in nested object if needed
+    user.markModified("roleUpgradeRequest");
+    await user.save();
+
+    return {
+      user: {
+        id: user._id,
+        username: user.username,
+        role: user.role,
+        roleUpgradeRequest: user.roleUpgradeRequest,
+      },
+    };
+
+    return {
+      user: {
+        id: updatedUser._id,
+        username: updatedUser.username,
+        role: updatedUser.role,
+        roleUpgradeRequest: updatedUser.roleUpgradeRequest,
+      },
+    };
+  }
+
+  async upgradeRole(userId, updateData) {
+    // This is the legacy method, keeping it but it now just calls requestRoleUpgrade
+    return this.requestRoleUpgrade(userId, updateData);
   }
 
   // ─── OTP Services ──────────────────────────────────────────────────────────
